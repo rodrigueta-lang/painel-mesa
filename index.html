@@ -13,6 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
 .num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -86,7 +87,7 @@ header small{display:block;color:var(--mut);font-size:13px;font-weight:400}
 .mon{flex:1;max-width:110px;aspect-ratio:4/3;background:#050913;border:2px solid #34466a;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;text-align:center;line-height:1.1;transition:box-shadow .4s}
 .mon small{font-size:clamp(8px,1.1vw,11px);color:var(--mut)}
 .mon b{font:700 clamp(9px,1.5vw,15px) "JetBrains Mono",monospace;white-space:nowrap}
-.mon em{font-style:normal;font-size:clamp(7px,1vw,10px);white-space:nowrap}
+.mon em{font-style:normal;font-size:clamp(7px,1vw,10px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .mon.aprovada{border-color:var(--ok);box-shadow:0 0 12px #5ef0a055}.mon.perdida{border-color:var(--bad);opacity:.75}
 .mon.op{border-color:var(--acc);box-shadow:0 0 16px #6cc7ffaa;animation:op 1s ease-in-out infinite alternate}
 @keyframes op{to{box-shadow:0 0 4px #6cc7ff44}}
@@ -180,8 +181,8 @@ function pinta(d){
     m.className="mon "+(aberta?"op":f==="aprovada"||f==="pa"?"aprovada":f==="perdida"?"perdida":"");
     const b=m.querySelector("b"),em=m.querySelector("em");
     if(aberta){b.textContent=usd(A.aberta.usd,true);b.className=cls(A.aberta.usd);em.textContent=(A.aberta.lado==="compra"?"comprado ":"vendido ")+A.aberta.q}
-    else{b.textContent=s==null?"novo":usd(s,true);b.className=s==null?"nt":cls(s);
-      em.textContent=f==="aprovada"?"aprovada ✓":f==="pa"?(cap!=null?"falta "+usd(Math.max(0,52600-cap)):"PA"):f==="perdida"?"perdida":s==null?"aval: falta US$ 3.000":"falta "+usd(Math.max(0,3000-s));
+    else{b.textContent=s==null?"nova":usd(s,true);b.className=s==null?"nt":cls(s);
+      em.textContent=f==="aprovada"?"aprovada ✓":f==="pa"?(cap!=null?"saque: falta "+Math.max(0,52600-cap).toLocaleString("pt-BR",{maximumFractionDigits:0}):"PA"):f==="perdida"?"perdida":s==null?"meta 3.000":"falta "+Math.max(0,3000-s).toLocaleString("pt-BR",{maximumFractionDigits:0});
       em.className=f==="aprovada"||f==="pa"?"up":f==="perdida"?"dn":""}
   });
   const meta=cfg.metaPA||5;
