@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mesa ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* IDEA: o andar da mesa à noite; cada funcionário cuida de 2 contas e o monitor dele mostra o dinheiro. Ao vivo pelo banco. */
+:root{--bg:#0d1426;--wall:#16203a;--floor:#1b2747;--card:#121b33;--line:#2a3a66;--ink:#eef3ff;--mut:#93a3c8;--ok:#5ef0a0;--bad:#ff7a7a;--warn:#ffd166;--acc:#6cc7ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#entrada{min-height:100vh;display:grid;place-items:center;padding:24px}
+#entrada form{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;max-width:380px;width:100%}
+#entrada h1{margin:0 0 6px;font-size:28px;line-height:1.1}
+#entrada p{color:var(--mut);margin:0 0 18px}
+#entrada input{width:100%;font:700 24px "JetBrains Mono",monospace;letter-spacing:.2em;text-transform:uppercase;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#0a1020;color:var(--ink)}
+#entrada input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#entrada button{margin-top:14px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#04142a;font:800 17px Sora,sans-serif;cursor:pointer}
+#erro{color:var(--bad);min-height:24px;margin-top:10px;font-size:14px}
+</style>
+<section id="entrada">
+  <form id="f">
+    <h1>Mesa ao vivo</h1>
+    <p>Digite o código de acesso. O celular guarda e não pede de novo.</p>
+    <input id="cod" autocomplete="off" autocapitalize="characters" maxlength="12" aria-label="Código de acesso">
+    <button type="submit">Entrar</button>
+    <div id="erro" role="alert"></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px max(4vw,14px);background:var(--wall);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:clamp(20px,3vw,30px);line-height:1.05}
+header small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.vivo{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 #5ef0a088;animation:pulso 1.8s infinite}
+.dot.off{background:var(--bad);animation:none}.dot.velho{background:var(--warn);animation:none}
+@keyframes pulso{70%{box-shadow:0 0 0 10px #5ef0a000}}
+.band{padding:18px max(4vw,14px)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi span{display:block;color:var(--mut);font-size:13px}
+.kpi b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15;white-space:nowrap}
+.barra{height:10px;border-radius:6px;background:#0a1020;margin-top:8px;overflow:hidden}.barra i{display:block;height:100%;background:var(--ok);transition:width .6s}
+.up{color:var(--ok)}.dn{color:var(--bad)}.nt{color:var(--ink)}
+#agora{margin-top:12px;border-radius:16px;padding:14px 16px;border:2px solid var(--line);background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+#agora.aberta{border-color:var(--acc);box-shadow:0 0 24px #6cc7ff33}
+#agora .t{color:var(--mut);font-size:13px}
+#agora .g{font-size:clamp(28px,6vw,46px);font-weight:800;line-height:1;white-space:nowrap}
+#agora .s{grid-column:1/-1;color:var(--mut);font-size:14px}
+</style>
+<header>
+  <h1>Mesa ao vivo<small>Contas do Álvaro e o robô TGX</small></h1>
+  <div class="vivo"><i class="dot" id="dot"></i><span id="vivo">conectando…</span></div>
+</header>
+<section class="band">
+  <div class="kpis">
+    <div class="kpi"><span>PAs aprovadas</span><b class="num" id="k-pa">–</b><div class="barra"><i id="k-pabar" style="width:0"></i></div></div>
+    <div class="kpi"><span>Resultado de hoje (Álvaro)</span><b class="num" id="k-hoje">–</b></div>
+    <div class="kpi"><span>Calls do Álvaro hoje</span><b class="num" id="k-calls">–</b></div>
+    <div class="kpi"><span>Robô TGX hoje</span><b class="num" id="k-tgx">–</b></div>
+  </div>
+  <div id="agora"><div><div class="t" id="ag-t">Operação aberta</div><div class="s" id="ag-s">Nenhuma operação aberta agora.</div></div><div class="g num" id="ag-g"></div></div>
+</section>
+
+<style>
+.andar{position:relative;margin:0 max(4vw,14px);border-radius:20px;overflow:hidden;border:1px solid var(--line);background:
+ linear-gradient(180deg,var(--wall) 0 18%,transparent 18%),
+ repeating-linear-gradient(90deg,#ffffff07 0 2px,transparent 2px 64px),repeating-linear-gradient(0deg,#ffffff07 0 2px,transparent 2px 64px),var(--floor)}
+.janela{position:absolute;top:3%;height:11%;width:18%;border:2px solid var(--line);border-radius:6px;background:linear-gradient(180deg,#0a1530,#1d3466);overflow:hidden}
+.janela::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:repeating-linear-gradient(90deg,#0a1222 0 8px,#ffd16655 8px 9px,#0a1222 9px 22px)}
+.mesas{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.4vw,18px);padding:clamp(70px,10vw,120px) clamp(8px,2vw,24px) 22px}
+.posto{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mons{display:flex;gap:4px;width:100%;justify-content:center}
+.mon{flex:1;max-width:110px;aspect-ratio:4/3;background:#050913;border:2px solid #34466a;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;text-align:center;line-height:1.1;transition:box-shadow .4s}
+.mon small{font-size:clamp(8px,1.1vw,11px);color:var(--mut)}
+.mon b{font:700 clamp(9px,1.5vw,15px) "JetBrains Mono",monospace;white-space:nowrap}
+.mon em{font-style:normal;font-size:clamp(7px,1vw,10px);white-space:nowrap}
+.mon.aprovada{border-color:var(--ok);box-shadow:0 0 12px #5ef0a055}.mon.perdida{border-color:var(--bad);opacity:.75}
+.mon.op{border-color:var(--acc);box-shadow:0 0 16px #6cc7ffaa;animation:op 1s ease-in-out infinite alternate}
+@keyframes op{to{box-shadow:0 0 4px #6cc7ff44}}
+.mesa{width:100%;height:clamp(10px,1.6vw,16px);background:#6a5038;border-radius:4px;border-bottom:4px solid #46331f}
+.pessoa{position:relative;width:clamp(30px,5vw,52px);height:clamp(34px,5.6vw,58px);margin-top:-2px}
+.pessoa .cab{width:56%;aspect-ratio:1;margin:0 auto;border-radius:40%;background:var(--pele);box-shadow:inset 0 -3px 0 #0002;position:relative;z-index:1}
+.pessoa .cab::before{content:"";position:absolute;left:-6%;right:-6%;top:-10%;height:48%;border-radius:12px 12px 4px 4px;background:var(--cabelo)}
+.pessoa .corpo{width:100%;height:52%;margin-top:-6%;border-radius:12px 12px 6px 6px;background:var(--camisa)}
+.pessoa.digita .corpo{animation:dig .45s steps(2) infinite}
+@keyframes dig{50%{transform:translateY(-6%)}}
+.pessoa.festa{animation:pula .5s ease-in-out 6}
+@keyframes pula{50%{transform:translateY(-22%)}}
+.balao{position:absolute;bottom:105%;left:50%;transform:translateX(-50%) scale(.6);opacity:0;background:#fff;color:#0d1426;font-size:12px;font-weight:600;padding:5px 8px;border-radius:10px;white-space:nowrap;transition:.3s;z-index:3;pointer-events:none}
+.balao.on{opacity:1;transform:translateX(-50%) scale(1)}
+.nome{font-size:clamp(10px,1.3vw,13px);color:var(--mut);text-align:center}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 16px;padding:10px max(4vw,14px) 0;color:var(--mut);font-size:13px}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:600px){.mesas{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-top:56px}.mons{flex-direction:column;align-items:center}.mon{width:100%;max-width:none}}
+</style>
+<div class="andar" id="andar">
+  <div class="janela" style="left:6%"></div><div class="janela" style="left:41%"></div><div class="janela" style="left:76%"></div>
+  <div class="mesas" id="mesas"></div>
+</div>
+<div class="legenda"><span><i style="background:var(--acc)"></i>operando agora</span><span><i style="background:var(--ok)"></i>aprovada</span><span><i style="background:var(--bad)"></i>perdida</span><span><i style="background:#34466a"></i>em avaliação</span></div>
+
+<style>
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.box h2{margin:0 0 8px;font-size:18px}
+.box p.mut{color:var(--mut);font-size:13px;margin:0 0 8px}
+.lin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;border-top:1px solid #ffffff10;align-items:baseline;font-size:14px}
+.lin:first-of-type{border-top:0}
+.lin .h{color:var(--mut);font-size:13px;white-space:nowrap}
+.lin .v{white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#ffffff14;color:var(--mut);margin-right:6px}
+.tag.c{background:#5ef0a022;color:var(--ok)}.tag.v{background:#ff7a7a22;color:var(--bad)}
+.vazio{color:var(--mut);font-size:14px;padding:8px 0}
+.rodape{color:var(--mut);font-size:12px;padding:18px max(4vw,14px) 30px}
+.rodape button{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;font:inherit}
+</style>
+<section class="band duas">
+  <div class="box"><h2>Calls do Álvaro</h2><p class="mut" id="feed">–</p><div id="calls"></div></div>
+  <div class="box"><h2>O que aconteceu hoje</h2><p class="mut">Entradas, saídas e trocas de conta, do mais novo para o mais antigo.</p><div id="eventos"></div></div>
+  <div class="box"><h2>Robô TGX · sinais de hoje</h2><p class="mut" id="tgx-s">Em sombra: nenhuma ordem real.</p><div id="tgx"></div></div>
+  <div class="box"><h2>Contas Lucid (TGX)</h2><p class="mut">Saldo de cada conta no livro da extensão.</p><div id="lucid"></div></div>
+</section>
+<div class="rodape"><p id="regras"></p><p>Atualiza sozinho a cada 15 segundos. Os valores vêm da tela do Tradovate e da Quantico; o oficial é sempre o painel da mesa.</p><button id="sair" type="button">Trocar código</button></div>
+</div>
+
+<script>
+{
+const URL_RPC="https://bgwsafjxudguibhnxfqq.supabase.co/rest/v1/rpc/painel_ler";
+const PUB="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJnd3NhZmp4dWRndWliaG54ZnFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4Mzk0NTAsImV4cCI6MjEwOTQxNTQ1MH0.18j6s1eHOs-3tczLWHt2IJlDYfkjumu8S2t848HEEZo";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const usd=(v,sinal)=>{if(v==null||isNaN(v))return"–";const a=Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:0});return(sinal&&v>0?"+":v<0?"−":"")+"US$ "+a};
+const cls=v=>v>0?"up":v<0?"dn":"nt";
+const CONTAS=["0030","0031","0032","0033","0034","0035","0036","0037","0038","0039"];
+const TIME=[{n:"Ana",pele:"#f1c7a3",cabelo:"#3b2416",camisa:"#4f7cff"},{n:"Bruno",pele:"#c98e62",cabelo:"#1d1410",camisa:"#22b07d"},{n:"Carla",pele:"#e8b48f",cabelo:"#a0522d",camisa:"#e0648f"},{n:"Davi",pele:"#8d5a3b",cabelo:"#0e0a08",camisa:"#f0a03a"},{n:"Eva",pele:"#f3d2b5",cabelo:"#d9b25b",camisa:"#9b6bff"}];
+let codigo=null,timer=null,ultimoEv=null,primeira=true;
+try{codigo=localStorage.getItem("mesa_codigo")}catch(e){}
+
+function montaAndar(){
+  $("#mesas").innerHTML=TIME.map((p,i)=>`<div class="posto" id="po${i}"><div class="mons">${[CONTAS[i],CONTAS[i+5]].map(c=>`<div class="mon" id="m${c}"><small>${c}</small><b>–</b><em></em></div>`).join("")}</div><div class="mesa"></div><div class="pessoa digita" id="pe${i}" style="--pele:${p.pele};--cabelo:${p.cabelo};--camisa:${p.camisa}"><div class="balao" id="ba${i}"></div><div class="cab"></div><div class="corpo"></div></div><div class="nome">${p.n}</div></div>`).join("");
+}
+function fala(conta,txt){const i=CONTAS.indexOf(conta)%5;if(i<0)return;const b=$("#ba"+i);if(!b)return;b.textContent=txt;b.classList.add("on");setTimeout(()=>b.classList.remove("on"),6000)}
+function festa(conta){const i=CONTAS.indexOf(conta)%5;const p=$("#pe"+i);if(!p)return;p.classList.remove("festa");void p.offsetWidth;p.classList.add("festa")}
+
+async function ler(){
+  const r=await fetch(URL_RPC,{method:"POST",headers:{"Content-Type":"application/json",apikey:PUB,Authorization:"Bearer "+PUB},body:JSON.stringify({codigo})});
+  if(!r.ok){const t=await r.text();if(/codigo invalido/.test(t))throw new Error("codigo");throw new Error("rede")}
+  return r.json();
+}
+function fase(c,cfg,cap){
+  const k=(cfg.contas||{})[c]||{};let f=k.fase||"aval";const s=cap!=null?cap-50000:null;
+  if(f==="aval"&&s!=null&&s>=3000)f="aprovada";
+  if(f==="aval"&&s!=null&&s<=-2000)f="perdida";
+  return{f,s};
+}
+function pinta(d){
+  const E=d.estado||{},cfg=(E.config||{}).dados||{},A=(E.alvaro||{}).dados||{},Q=(E.quantico||{}).dados||{},T=(E.tgx||{}).dados||{};
+  const hojeNY=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const caps=A.capital||{},hoje=A.dia===hojeNY?(A.hoje||{}):{};
+  let aprov=0,resHoje=0;
+  CONTAS.forEach(c=>{
+    const cap=caps[c]?caps[c].cap:((cfg.contas||{})[c]||{}).cap??null;
+    const {f,s}=fase(c,cfg,cap);if(f==="aprovada"||f==="pa")aprov++;
+    const h=hoje[c];if(h)resHoje+=h.usd||0;
+    const m=$("#m"+c);if(!m)return;
+    const aberta=A.aberta&&A.aberta.conta===c&&A.dia===hojeNY;
+    m.className="mon "+(aberta?"op":f==="aprovada"||f==="pa"?"aprovada":f==="perdida"?"perdida":"");
+    const b=m.querySelector("b"),em=m.querySelector("em");
+    if(aberta){b.textContent=usd(A.aberta.usd,true);b.className=cls(A.aberta.usd);em.textContent=(A.aberta.lado==="compra"?"comprado ":"vendido ")+A.aberta.q}
+    else{b.textContent=s==null?"novo":usd(s,true);b.className=s==null?"nt":cls(s);
+      em.textContent=f==="aprovada"?"aprovada ✓":f==="pa"?(cap!=null?"falta "+usd(Math.max(0,52600-cap)):"PA"):f==="perdida"?"perdida":s==null?"aval: falta US$ 3.000":"falta "+usd(Math.max(0,3000-s));
+      em.className=f==="aprovada"||f==="pa"?"up":f==="perdida"?"dn":""}
+  });
+  const meta=cfg.metaPA||5;
+  $("#k-pa").textContent=aprov+" / "+meta;$("#k-pabar").style.width=Math.min(100,aprov/meta*100)+"%";
+  $("#k-hoje").textContent=usd(resHoje,true);$("#k-hoje").className="num "+cls(resHoje);
+  const calls=(Q.dia===hojeNY?Q.calls:[])||[];
+  $("#k-calls").textContent=String(calls.filter(x=>/COMPRA|VENDA|VIROU/.test(x.tipo)).length);
+  const sin=(T.dia===hojeNY?T.sinais:[])||[],q=T.qtd||16;
+  const tgxUsd=sin.reduce((a,x)=>a+(x.usd||0),0);
+  $("#k-tgx").textContent=sin.length?usd(tgxUsd*8/q,true):"sem sinais";$("#k-tgx").className="num "+cls(tgxUsd);
+  // operacao aberta
+  const ag=$("#agora");
+  if(A.aberta&&A.dia===hojeNY){ag.classList.add("aberta");$("#ag-t").textContent="Operando agora · conta "+A.aberta.conta;
+    $("#ag-s").textContent=(A.aberta.lado==="compra"?"Comprado ":"Vendido ")+A.aberta.q+" MNQ · "+(A.aberta.pts!=null?(A.aberta.pts>0?"+":"")+A.aberta.pts+" pts":"")+(A.aberta.alav?" · alavancou":"");
+    $("#ag-g").textContent=usd(A.aberta.usd,true);$("#ag-g").className="g num "+cls(A.aberta.usd)}
+  else{ag.classList.remove("aberta");$("#ag-t").textContent=A.troque&&A.dia===hojeNY?"Trocar de conta":"Operação aberta";$("#ag-s").textContent=A.troque&&A.dia===hojeNY?"Operação encerrada na "+A.troque+". Próxima call vai para outra conta.":"Nenhuma operação aberta agora.";$("#ag-g").textContent=""}
+  // feed e calls
+  const fu=Q.feedUlt?Math.round((Date.now()-Q.feedUlt)/60000):null;
+  $("#feed").textContent=fu==null?"Sem notícia da Quantico ainda hoje.":fu<=3?"Quantico ao vivo (última mensagem há "+fu+" min).":"Quantico parada há "+fu+" min.";
+  $("#calls").innerHTML=calls.length?calls.slice().reverse().map(x=>`<div class="lin"><span class="h num">${esc(String(x.hora||"").slice(0,5))}</span><span><span class="tag ${/COMPRA/.test(x.tipo)?"c":/VENDA/.test(x.tipo)?"v":""}">${esc(x.tipo)}</span>${esc(x.texto)}</span><span></span></div>`).join(""):'<div class="vazio">Nenhuma call hoje ainda.</div>';
+  // eventos
+  const ev=(d.eventos||[]).filter(e=>e.fonte==="alvaro"&&e.dados&&new Date(e.criado).toLocaleDateString("en-CA",{timeZone:"America/New_York"})===hojeNY);
+  const nome={entrada:"Entrou",saida:"Saiu",alavanca:"Alavancou","trocou-conta":"Trocou de conta","saida-parcial":"Saída parcial"};
+  $("#eventos").innerHTML=ev.length?ev.map(e=>{const x=e.dados;const h=new Date(e.criado).toLocaleTimeString("pt-BR",{timeZone:"America/New_York",hour:"2-digit",minute:"2-digit"});
+    const det=x.tipo==="trocou-conta"?(x.conta||"")+" → "+(x.para||""):(x.conta||"")+(x.lado?" · "+x.lado:"")+(x.q?" "+x.q:"");
+    return`<div class="lin"><span class="h num">${h}</span><span>${esc(nome[x.tipo]||x.tipo)} <span class="tag">${esc(det)}</span></span><span class="v num ${cls(x.usd)}">${x.usd!=null?usd(x.usd,true):""}</span></div>`}).join(""):'<div class="vazio">Nada ainda hoje.</div>';
+  // animacao do evento mais novo
+  const novo=ev[0];
+  if(novo&&ultimoEv!==null&&novo.criado!==ultimoEv){const x=novo.dados;
+    if(x.tipo==="entrada")fala(x.conta,(x.lado==="compra"?"Comprei ":"Vendi ")+(x.q||"")+"!");
+    else if(x.tipo==="saida"){fala(x.conta,x.usd>0?"Ganhamos "+usd(x.usd)+"!":"Stop "+usd(x.usd));if(x.usd>0)festa(x.conta)}
+    else if(x.tipo==="alavanca")fala(x.conta,"Alavanquei!")}
+  if(novo)ultimoEv=novo.criado;else if(ultimoEv===null)ultimoEv="";
+  if(primeira&&calls.length){const c=calls[calls.length-1];}
+  // TGX
+  $("#tgx").innerHTML=sin.length?sin.slice().reverse().map(x=>`<div class="lin"><span class="h num">${esc(x.h)}</span><span><span class="tag ${x.dir>0?"c":"v"}">${x.dir>0?"COMPRA":"VENDA"}</span>${x.contra?'<span class="tag">contra</span>':""}${esc(x.result||"aberto")}</span><span class="v num ${cls(x.usd)}">${x.usd!=null?usd(x.usd*8/q,true):""}</span></div>`).join(""):'<div class="vazio">Sem sinais hoje.</div>';
+  $("#tgx-s").textContent="Em sombra: nenhuma ordem real. Valores com 8 MNQ."+(T.dia&&T.dia!==hojeNY?" Último dia com dados: "+T.dia+".":"");
+  const lu=T.lucid||[];
+  $("#lucid").innerHTML=lu.length?lu.map(a=>`<div class="lin"><span class="h num">${esc(a.n||"–")}</span><span>${a.perdida?"perdida":a.fase==="funded"?"financiada":"avaliação"}${a.saques?" · "+a.saques+" saque(s)":""}</span><span class="v num ${cls(a.saldo)}">${usd(a.saldo,true)}</span></div>`).join(""):'<div class="vazio">Sem contas no livro.</div>';
+  $("#regras").textContent=[cfg.regraAval&&"Avaliação: "+cfg.regraAval,cfg.regraPA&&"PA: "+cfg.regraPA,cfg.nota].filter(Boolean).join(" · ");
+  // vivo
+  const upd=[E.alvaro,E.quantico,E.tgx].map(x=>x&&Date.parse(x.atualizado)).filter(Boolean),ult=upd.length?Math.max(...upd):null;
+  const min=ult?Math.round((Date.now()-ult)/60000):null;
+  $("#dot").className="dot"+(min==null||min>10?" velho":"");
+  $("#vivo").textContent=min==null?"sem dados":min<1?"ao vivo · agora":"última atualização há "+min+" min";
+  primeira=false;
+}
+async function ciclo(){
+  try{const d=await ler();pinta(d)}
+  catch(e){if(e.message==="codigo"){sair("Código inválido.");return}$("#dot").className="dot off";$("#vivo").textContent="sem conexão · tentando de novo"}
+  clearTimeout(timer);timer=setTimeout(ciclo,15000);
+}
+function entrar(){$("#entrada").hidden=true;$("#app").hidden=false;montaAndar();ciclo()}
+function sair(msg){clearTimeout(timer);try{localStorage.removeItem("mesa_codigo")}catch(e){}codigo=null;$("#app").hidden=true;$("#entrada").hidden=false;$("#erro").textContent=msg||""}
+$("#f").addEventListener("submit",e=>{e.preventDefault();const v=$("#cod").value.trim().toUpperCase();if(!v)return;codigo=v;try{localStorage.setItem("mesa_codigo",v)}catch(x){}$("#erro").textContent="";entrar()});
+$("#sair").addEventListener("click",()=>sair(""));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&codigo){clearTimeout(timer);ciclo()}});
+if(codigo)entrar();
+}
+</script>
+</body>
+</html>
