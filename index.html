@@ -159,7 +159,8 @@ function festa(conta){const i=CONTAS.indexOf(conta)%5;const p=$("#pe"+i);if(!p)r
 async function ler(){
   const r=await fetch(URL_RPC,{method:"POST",headers:{"Content-Type":"application/json",apikey:PUB,Authorization:"Bearer "+PUB},body:JSON.stringify({codigo})});
   if(!r.ok){const t=await r.text();if(/codigo invalido/.test(t))throw new Error("codigo");if(/muitas tentativas/.test(t))throw new Error("espera");throw new Error("rede")}
-  return r.json();
+  const j=await r.json();if(j&&j.erro){if(/codigo/.test(j.erro))throw new Error("codigo");if(/tentativas/.test(j.erro))throw new Error("espera");throw new Error("rede")}
+  return j;
 }
 function fase(c,cfg,cap){
   const k=(cfg.contas||{})[c]||{};let f=k.fase||"aval";const s=cap!=null?cap-50000:null;
