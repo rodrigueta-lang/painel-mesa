@@ -158,7 +158,7 @@ function festa(conta){const i=CONTAS.indexOf(conta)%5;const p=$("#pe"+i);if(!p)r
 
 async function ler(){
   const r=await fetch(URL_RPC,{method:"POST",headers:{"Content-Type":"application/json",apikey:PUB,Authorization:"Bearer "+PUB},body:JSON.stringify({codigo})});
-  if(!r.ok){const t=await r.text();if(/codigo invalido/.test(t))throw new Error("codigo");throw new Error("rede")}
+  if(!r.ok){const t=await r.text();if(/codigo invalido/.test(t))throw new Error("codigo");if(/muitas tentativas/.test(t))throw new Error("espera");throw new Error("rede")}
   return r.json();
 }
 function fase(c,cfg,cap){
@@ -221,7 +221,7 @@ function pinta(d){
   $("#tgx").innerHTML=sin.length?sin.slice().reverse().map(x=>`<div class="lin"><span class="h num">${esc(x.h)}</span><span><span class="tag ${x.dir>0?"c":"v"}">${x.dir>0?"COMPRA":"VENDA"}</span>${x.contra?'<span class="tag">contra</span>':""}${esc(x.result||"aberto")}</span><span class="v num ${cls(x.usd)}">${x.usd!=null?usd(x.usd*8/q,true):""}</span></div>`).join(""):'<div class="vazio">Sem sinais hoje.</div>';
   $("#tgx-s").textContent="Em sombra: nenhuma ordem real. Valores com 8 MNQ."+(T.dia&&T.dia!==hojeNY?" Último dia com dados: "+T.dia+".":"");
   const lu=T.lucid||[];
-  $("#lucid").innerHTML=lu.length?lu.map(a=>`<div class="lin"><span class="h num">${esc(a.n||"–")}</span><span>${a.perdida?"perdida":a.fase==="funded"?"financiada":"avaliação"}${a.saques?" · "+a.saques+" saque(s)":""}</span><span class="v num ${cls(a.saldo)}">${usd(a.saldo,true)}</span></div>`).join(""):'<div class="vazio">Sem contas no livro.</div>';
+  $("#lucid").innerHTML=lu.length?lu.map(a=>`<div class="lin"><span class="h num">${esc(a.n||"–")}</span><span>${a.perdida?"perdida":a.fase==="funded"?"financiada":"avaliação"}${Number(a.saques)>0?" · "+(Number(a.saques)|0)+" saque(s)":""}</span><span class="v num ${cls(a.saldo)}">${usd(a.saldo,true)}</span></div>`).join(""):'<div class="vazio">Sem contas no livro.</div>';
   $("#regras").textContent=[cfg.regraAval&&"Avaliação: "+cfg.regraAval,cfg.regraPA&&"PA: "+cfg.regraPA,cfg.nota].filter(Boolean).join(" · ");
   // vivo
   const upd=[E.alvaro,E.quantico,E.tgx].map(x=>x&&Date.parse(x.atualizado)).filter(Boolean),ult=upd.length?Math.max(...upd):null;
@@ -232,7 +232,7 @@ function pinta(d){
 }
 async function ciclo(){
   try{const d=await ler();pinta(d)}
-  catch(e){if(e.message==="codigo"){sair("Código inválido.");return}$("#dot").className="dot off";$("#vivo").textContent="sem conexão · tentando de novo"}
+  catch(e){if(e.message==="codigo"){sair("Código inválido.");return}if(e.message==="espera"){sair("Muitas tentativas erradas. Espere 10 minutos.");return}$("#dot").className="dot off";$("#vivo").textContent="sem conexão · tentando de novo"}
   clearTimeout(timer);timer=setTimeout(ciclo,15000);
 }
 function entrar(){$("#entrada").hidden=true;$("#app").hidden=false;montaAndar();ciclo()}
